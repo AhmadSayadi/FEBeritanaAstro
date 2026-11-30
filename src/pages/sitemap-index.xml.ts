@@ -1,6 +1,7 @@
 /**
  * Sitemap index — equivalent of Next's src/app/sitemap-index.xml/route.ts.
  * Splits article sitemaps into chunks of 1000 with real per-chunk lastmod.
+ * Every entry must be a plain urlset sitemap; Google ignores nested indexes.
  */
 import type { APIRoute } from 'astro'
 import { apiFetchCached } from '@/lib/api'
@@ -45,8 +46,11 @@ export const GET: APIRoute = async () => {
     <loc>${siteUrl}/sitemap.xml</loc>
     <lastmod>${now}</lastmod>
   </sitemap>`,
+    // Point at the news sitemap itself, NOT news-sitemap-index.xml: an index
+    // nested inside another index is not supported by Google. The per-category
+    // news index stays reachable through its own Sitemap: line in robots.txt.
     `  <sitemap>
-    <loc>${siteUrl}/news-sitemap-index.xml</loc>
+    <loc>${siteUrl}/news-sitemap.xml</loc>
     <lastmod>${now}</lastmod>
   </sitemap>`,
     `  <sitemap>
