@@ -28,7 +28,7 @@ export interface Article {
   content_type?: 'berita' | 'analisis' | 'opini' | 'adaptasi' | 'advertorial' | 'kreatif'
   source_name?: string        // nama sumber asli (wajib jika content_type = adaptasi)
   source_url?: string         // URL sumber asli (untuk isBasedOn + label atribusi)
-  modified_at?: string        // waktu edit terakhir ISO 8601 +07:00; fallback ke updated_at
+  modified_at?: string        // waktu edit redaksi terakhir (ISO 8601); = published_at jika belum pernah diedit. Pakai ini, bukan updated_at.
   fact_checked_by?: { id: number; name: string; slug: string } | null
   fact_checked_at?: string | null
 
@@ -228,7 +228,11 @@ export interface SitemapArticle {
   category?: { slug?: string } | string
   categorySlug?: string
   thumbnail_url?: string
-  updated_at: string
+  published_at?: string
+  /** Last editorial edit (equals published_at if never edited). Use for <lastmod>. */
+  modified_at?: string
+  /** Compatibility only — moved on every view in the past; do not use. */
+  updated_at?: string
 }
 
 // ───────────────── Traktir Kopi ─────────────────

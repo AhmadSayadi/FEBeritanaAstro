@@ -1,6 +1,7 @@
 import { Article } from './types'
 import { getDefaultConfig } from './site-config'
 import { getImageUrl } from './api'
+import { articleModifiedAt } from './articleDates'
 
 const SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://beritana.com').replace(/\/$/, '').replace('://www.', '://')
 const SITE_NAME = process.env.PUBLIC_SITE_NAME || 'Beritana'
@@ -43,7 +44,7 @@ export function buildNewsArticleSchema(article: Article) {
     headline: article.title.slice(0, 110),
     description: article.excerpt,
     datePublished: article.published_at,
-    dateModified: article.modified_at || article.updated_at || article.published_at,
+    dateModified: articleModifiedAt(article) || article.published_at,
     url: `${SITE_URL}/${categorySlug}/${article.slug}`,
     mainEntityOfPage: {
       '@type': 'WebPage',

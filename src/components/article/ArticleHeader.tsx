@@ -6,6 +6,7 @@ import { formatBylineDateTimeID } from '@/lib/date'
 import { TraktirButton } from '@/components/article/ArticleClientComponents'
 import { getContentTypeMeta } from '@/lib/contentType'
 import { ENABLE_SOURCE_ATTRIBUTION } from '@/lib/env'
+import { articleUpdatedLabelAt } from '@/lib/articleDates'
 
 interface ArticleHeaderProps {
   article: Article
@@ -17,17 +18,11 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
   const publishedLabel = formatBylineDateTimeID(article.published_at)
   const contentTypeMeta = getContentTypeMeta(article.content_type)
 
-  // Tanggal diperbarui — prioritas: modified_at > updated_at.
-  // Tampilkan hanya jika berbeda minimal 1 menit dari published_at.
-  const modifiedRaw = article.modified_at || article.updated_at
-  const publishedMs = new Date(article.published_at).getTime()
-  const modifiedMs  = new Date(modifiedRaw || '').getTime()
-  const showModified =
-    modifiedRaw &&
-    !isNaN(modifiedMs) &&
-    !isNaN(publishedMs) &&
-    Math.abs(modifiedMs - publishedMs) > 60_000
-  const modifiedLabel = showModified ? formatBylineDateTimeID(modifiedRaw!) : null
+  // "Diperbarui" — only from modified_at (real editorial edits), and only when
+  // it is more than a few minutes after published_at. updated_at is ignored:
+  // it used to move on every view and made old articles look edited.
+  const modifiedRaw = articleUpdatedLabelAt(article)
+  const modifiedLabel = modifiedRaw ? formatBylineDateTimeID(modifiedRaw) : null
 
   const blurProps = getBlurProps(article.thumbnail_blur)
 

@@ -7,6 +7,7 @@ import type { APIRoute } from 'astro'
 import { apiFetchCached, getImageUrl } from '@/lib/api'
 import type { SitemapArticle } from '@/lib/types'
 import { SITE_URL_RAW } from '@/lib/env'
+import { articleModifiedIso } from '@/lib/articleDates'
 
 export const prerender = false
 
@@ -40,9 +41,11 @@ export const GET: APIRoute = async ({ params }) => {
 
   const urls = chunkArticles.map((a) => {
     const imageUrl = a.thumbnail_url ? getImageUrl(a.thumbnail_url, { width: 1200 }) : ''
+    // <lastmod> = last editorial edit (modified_at), omitted if no valid date.
+    const lastmod = articleModifiedIso(a)
     return `  <url>
-    <loc>${siteUrl}/${resolveCategorySlug(a)}/${a.slug}</loc>
-    <lastmod>${new Date(a.updated_at).toISOString()}</lastmod>
+    <loc>${siteUrl}/${resolveCategorySlug(a)}/${a.slug}</loc>${lastmod ? `
+    <lastmod>${lastmod}</lastmod>` : ''}
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>${imageUrl ? `
     <image:image>

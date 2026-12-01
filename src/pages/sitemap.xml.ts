@@ -6,6 +6,7 @@ import type { APIRoute } from 'astro'
 import { apiFetchCached, getImageUrl } from '@/lib/api'
 import type { Category, SitemapArticle } from '@/lib/types'
 import { SITE_URL_RAW } from '@/lib/env'
+import { articleModifiedIso } from '@/lib/articleDates'
 
 export const prerender = false
 
@@ -58,7 +59,9 @@ export const GET: APIRoute = async () => {
   const articleXml = articles
     .map((a) => {
       const imageUrl = a.thumbnail_url ? getImageUrl(a.thumbnail_url, { width: 1200 }) : ''
-      return `  <url>\n    <loc>${escapeXml(`${siteUrl}/${a.category_slug || 'berita'}/${a.slug}`)}</loc>\n    <lastmod>${new Date(a.updated_at).toISOString()}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>${imageUrl ? `\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n    </image:image>` : ''}\n  </url>`
+      // <lastmod> = last editorial edit (modified_at), omitted if no valid date.
+      const lastmod = articleModifiedIso(a)
+      return `  <url>\n    <loc>${escapeXml(`${siteUrl}/${a.category_slug || 'berita'}/${a.slug}`)}</loc>${lastmod ? `\n    <lastmod>${lastmod}</lastmod>` : ''}\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>${imageUrl ? `\n    <image:image>\n      <image:loc>${escapeXml(imageUrl)}</image:loc>\n    </image:image>` : ''}\n  </url>`
     })
     .join('\n')
 

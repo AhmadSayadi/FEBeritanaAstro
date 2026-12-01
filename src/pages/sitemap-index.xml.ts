@@ -6,6 +6,8 @@
 import type { APIRoute } from 'astro'
 import { apiFetchCached } from '@/lib/api'
 import { SITE_URL_RAW } from '@/lib/env'
+import type { SitemapArticle } from '@/lib/types'
+import { articleModifiedIso } from '@/lib/articleDates'
 
 export const prerender = false
 
@@ -15,9 +17,9 @@ export const GET: APIRoute = async () => {
   const siteUrl = (SITE_URL_RAW || 'https://beritana.com').replace(/\/$/, '')
 
   let total = 0
-  let articles: { updated_at?: string }[] = []
+  let articles: SitemapArticle[] = []
   try {
-    const res = await apiFetchCached<{ data: { updated_at?: string }[]; meta?: { total?: number } }>(
+    const res = await apiFetchCached<{ data: SitemapArticle[]; meta?: { total?: number } }>(
       '/sitemap/articles?limit=50000',
       3600
     )
@@ -34,9 +36,11 @@ export const GET: APIRoute = async () => {
     const slice = articles.slice(chunkIndex * CHUNK_SIZE, (chunkIndex + 1) * CHUNK_SIZE)
     let newest = 0
     for (const a of slice) {
-      if (!a?.updated_at) continue
-      const t = new Date(a.updated_at).getTime()
-      if (!Number.isNaN(t) && t > newest) newest = t
+      // Newest editorial edit in the chunk (modified_at), not updated_at.
+      const iso = a ? articleModifiedIso(a) : undefined
+      if (!iso) continue
+      const t = new Date(iso).getTime()
+      if (t > newest) newest = t
     }
     return newest > 0 ? new Date(newest).toISOString() : now
   }

@@ -10,6 +10,7 @@
 import { Article } from './types'
 import { getSiteConfig } from './site-config'
 import { SITE_NAME } from './env'
+import { articleModifiedAt } from './articleDates'
 
 export interface SeoImage {
   url: string
@@ -83,8 +84,9 @@ export function buildArticleSeo(article: Article): SeoProps {
   // og:image — prioritas: og_image_path > thumbnail_url > fallback 1200×630
   const ogImageUrl = safeOgImage(article.og_image_path || article.thumbnail_url)
 
-  // dateModified — prioritas: modified_at > updated_at > published_at
-  const modifiedTime = article.modified_at || article.updated_at || article.published_at
+  // dateModified — modified_at (real editorial edit) > published_at.
+  // updated_at is deliberately ignored: it moved on every view/share.
+  const modifiedTime = articleModifiedAt(article) || article.published_at
 
   return {
     title: seoTitle,
