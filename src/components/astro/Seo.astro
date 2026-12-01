@@ -36,6 +36,7 @@ const {
   twitterCard = 'summary_large_image',
   twitterCreator,
   rssHref,
+  ampHref,
   noCanonical = false,
 } = Astro.props
 
@@ -92,6 +93,7 @@ const socialDescription = ogDescription || description
 <meta name="robots" content={robots} />
 {!noCanonical && <link rel="canonical" href={canonicalHref} />}
 {rssHref && <link rel="alternate" type="application/rss+xml" href={rssHref} />}
+{ampHref && <link rel="amphtml" href={new URL(ampHref, site).href} />}
 
 {/* Open Graph */}
 <meta property="og:type" content={ogType} />

@@ -79,6 +79,10 @@ export const ENABLE_ADS = isOn('PUBLIC_ENABLE_ADS')
 export const ENABLE_LIVE_EVENT = isOn('PUBLIC_ENABLE_LIVE_EVENT')
 // "Dilansir dari <source>" line under the article byline. Default OFF.
 export const ENABLE_SOURCE_ATTRIBUTION = isOn('PUBLIC_ENABLE_SOURCE_ATTRIBUTION')
+// AMP article pages at /{category}/{slug}/amp + <link rel="amphtml"> on the
+// canonical page. Default OFF (then /amp 308-redirects to the canonical).
+// Server-only and read at runtime: flip in .env, then `pm2 restart` — no rebuild.
+export const ENABLE_AMP = isOn('ENABLE_AMP')
 
 // CDN cache TTLs (seconds) for the middleware Cache-Control headers. Tunable via
 // env so freshness can be adjusted WITHOUT a code change — just update the var

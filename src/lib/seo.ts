@@ -9,7 +9,7 @@
  */
 import { Article } from './types'
 import { getSiteConfig } from './site-config'
-import { SITE_NAME } from './env'
+import { SITE_NAME, ENABLE_AMP } from './env'
 import { articleModifiedAt } from './articleDates'
 
 export interface SeoImage {
@@ -50,6 +50,8 @@ export interface SeoProps {
   twitterCard?: string
   twitterCreator?: string
   rssHref?: string
+  /** Path or URL of this page's AMP version — emits <link rel="amphtml">. */
+  ampHref?: string
   /** Suppress the canonical link — for error pages (404/500), which must not
    *  declare themselves as the canonical version of anything. */
   noCanonical?: boolean
@@ -88,7 +90,23 @@ export function buildArticleSeo(article: Article): SeoProps {
   // updated_at is deliberately ignored: it moved on every view/share.
   const modifiedTime = articleModifiedAt(article) || article.published_at
 
+  // AMP version link — only for indexable articles whose canonical is this
+  // site's own URL (an AMP page for a syndicated/external canonical would point
+  // its canonical away from us).
+  const ownPath = `/${categorySlug}/${article.slug}`
+  const canonicalIsOwn = (() => {
+    if (!article.url_canonical) return true
+    try {
+      const u = new URL(article.url_canonical, 'https://beritana.com')
+      return u.hostname.replace(/^www\./, '') === 'beritana.com' && u.pathname.replace(/\/$/, '') === ownPath
+    } catch {
+      return false
+    }
+  })()
+  const ampHref = ENABLE_AMP && !article.noindex && canonicalIsOwn ? `${ownPath}/amp` : undefined
+
   return {
+    ampHref,
     title: seoTitle,
     description: metaDesc,
     keywords: article.tags?.map((t) => t.name).join(', ') || undefined,
