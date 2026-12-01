@@ -4,7 +4,7 @@ import { Article } from '@/lib/types'
 import { getImageUrl, getBlurProps } from '@/lib/api'
 import { formatBylineDateTimeID } from '@/lib/date'
 import { TraktirButton } from '@/components/article/ArticleClientComponents'
-import { getContentTypeMeta } from '@/lib/contentType'
+import { getContentTypeMeta, cleanKeyPoints } from '@/lib/contentType'
 import { ENABLE_SOURCE_ATTRIBUTION } from '@/lib/env'
 import { articleUpdatedLabelAt } from '@/lib/articleDates'
 
@@ -25,6 +25,7 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
   const modifiedLabel = modifiedRaw ? formatBylineDateTimeID(modifiedRaw) : null
 
   const blurProps = getBlurProps(article.thumbnail_blur)
+  const keyPoints = cleanKeyPoints(article.key_points)
 
   return (
     <header className="mb-6">
@@ -158,6 +159,25 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
           </figcaption>
         )}
       </figure>
+
+      {/* ── "Ringkasnya" — 2–4 key points from the CMS (key_points). Shown only
+          when filled. Server-rendered, so it causes no layout shift; also the
+          first target of the Speakable schema (.article-key-points). ── */}
+      {keyPoints.length > 0 && (
+        <aside
+          aria-labelledby="ringkasnya-title"
+          className="article-key-points mt-6 rounded-lg border-l-4 border-primary bg-gray-50 px-5 py-4 dark:bg-gray-800/60"
+        >
+          <h2 id="ringkasnya-title" className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">
+            Ringkasnya
+          </h2>
+          <ul className="list-disc space-y-1.5 pl-5 text-[15px] leading-relaxed text-gray-800 marker:text-primary dark:text-gray-200">
+            {keyPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+        </aside>
+      )}
     </header>
   )
 }

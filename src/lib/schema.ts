@@ -2,6 +2,7 @@ import { Article } from './types'
 import { getDefaultConfig } from './site-config'
 import { getImageUrl } from './api'
 import { articleModifiedAt } from './articleDates'
+import { schemaTypeFor, cleanKeyPoints } from './contentType'
 
 const SITE_URL = (process.env.PUBLIC_SITE_URL || 'https://beritana.com').replace(/\/$/, '').replace('://www.', '://')
 const SITE_NAME = process.env.PUBLIC_SITE_NAME || 'Beritana'
@@ -39,7 +40,9 @@ export function buildNewsArticleSchema(article: Article) {
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'NewsArticle',
+    // NewsArticle, or a NewsArticle subtype that matches content_type
+    // (opini → OpinionNewsArticle, analisis → AnalysisNewsArticle, ...).
+    '@type': schemaTypeFor(article.content_type),
     '@id': `${SITE_URL}/${categorySlug}/${article.slug}#article`,
     headline: article.title.slice(0, 110),
     description: article.excerpt,
@@ -94,10 +97,13 @@ export function buildNewsArticleSchema(article: Article) {
         ...(article.source_name ? { name: article.source_name } : {}),
       },
     } : {}),
-    // Speakable — for Google Assistant voice reading (matches TTS feature)
+    // Speakable — for Google Assistant voice reading (matches TTS feature).
+    // The "Ringkasnya" box is the best spoken summary when it exists.
     speakable: {
       '@type': 'SpeakableSpecification',
-      cssSelector: ['h1', '.prose'],
+      cssSelector: cleanKeyPoints(article.key_points).length
+        ? ['h1', '.article-key-points', '.prose']
+        : ['h1', '.prose'],
     },
   }
 }

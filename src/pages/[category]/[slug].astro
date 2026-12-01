@@ -20,6 +20,7 @@ import { ArticleMoreGrid } from '@/components/article/ArticleTail'
 import ArticleSidebar from '@/components/astro/ArticleSidebar.astro'
 import { AdBanner } from '@/components/ads/AdBanner'
 import { sanitizeContent } from '@/lib/sanitize'
+import { isSponsored, markSponsoredLinks } from '@/lib/contentType'
 
 const { slug } = Astro.params
 const data = await fetchArticleFull(slug!)
@@ -45,6 +46,10 @@ const siteUrl = (SITE_URL_RAW || 'https://beritana.com').replace(/\/$/, '')
 // island (external, verified-but-untrusted authors → stored-XSS vector).
 // Social embeds (YouTube/IG/X/TikTok/FB) are preserved via the allowlist.
 article.content = sanitizeContent(article.content)
+// Paid content: every outbound link must be rel="sponsored" (Google policy).
+if (isSponsored(article.content_type)) {
+  article.content = markSponsoredLinks(article.content)
+}
 
 // Canonical/SEO MUST always render even if JSON-LD construction fails,
 // otherwise Google reports "Duplicate without user-selected canonical".

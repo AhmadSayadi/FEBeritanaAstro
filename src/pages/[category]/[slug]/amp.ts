@@ -14,7 +14,8 @@ import { getSiteConfig } from '@/lib/site-config'
 import { getImageUrl, getImageSrcSet } from '@/lib/api'
 import { formatBylineDateTimeID } from '@/lib/date'
 import { articleUpdatedLabelAt } from '@/lib/articleDates'
-import { ENABLE_AMP, ARTICLE_TTL, SITE_URL_RAW, GA_ID, ADSENSE_ID } from '@/lib/env'
+import { getContentTypeMeta, cleanKeyPoints, isSponsored, markSponsoredLinks } from '@/lib/contentType'
+import { ENABLE_AMP, ARTICLE_TTL, SITE_URL_RAW, GA_ID, ADSENSE_ID, ENABLE_SOURCE_ATTRIBUTION } from '@/lib/env'
 
 export const prerender = false
 
@@ -53,6 +54,12 @@ h1{font-size:26px;line-height:1.25;margin:0 0 12px}
 .by{font-size:13px;color:var(--m);margin-bottom:16px}
 .by a{font-weight:700}
 .by span{display:block}
+.by .badge{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:4px;background:#f3f4f6;color:#374151;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.src{margin:-6px 0 16px;padding-left:10px;border-left:2px solid var(--b);font-size:12px;color:var(--m)}
+.kp{margin:0 0 20px;padding:14px 18px;border-left:4px solid var(--p);background:#f9fafb;border-radius:8px}
+.kp h2{margin:0 0 6px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--p)}
+.kp ul{margin:0;padding-left:1.2em;font-size:15px}
+.kp li{margin:4px 0}
 .hero{margin:0 0 20px}
 .hero figcaption{font-size:12px;color:var(--m);margin-top:6px}
 .body{font-size:17px}
@@ -116,7 +123,8 @@ export const GET: APIRoute = async ({ params }) => {
   const canonicalHref = new URL(seo.canonical || `/${categorySlug}/${article.slug}`, siteUrl).href.replace(/\/$/, '')
   const articleUrl = `/${categorySlug}/${article.slug}`
 
-  const content = toAmpContent(sanitizeContent(article.content))
+  const safeHtml = sanitizeContent(article.content)
+  const content = toAmpContent(isSponsored(article.content_type) ? markSponsoredLinks(safeHtml) : safeHtml)
   // Exactly one <h1> per page (the headline): demote any <h1> in the body.
   content.html = content.html.replace(/<(\/?)h1\b/gi, '<$1h2')
 
@@ -189,6 +197,8 @@ export const GET: APIRoute = async ({ params }) => {
   const heroOk = /^https?:\/\//i.test(hero)
   const credit = article.thumbnail_credit || ''
   const updatedAt = articleUpdatedLabelAt(article)
+  const typeBadge = getContentTypeMeta(article.content_type)
+  const keyPoints = cleanKeyPoints(article.key_points)
 
   const extensions = [
     ...(withAds ? ['amp-auto-ads'] : []),
@@ -204,7 +214,26 @@ export const GET: APIRoute = async ({ params }) => {
     updatedAt
       ? `<span><time datetime="${escAttr(updatedAt)}">Diperbarui ${escHtml(formatBylineDateTimeID(updatedAt))} WIB</time></span>`
       : '',
+    typeBadge ? `<span class="badge">${escHtml(typeBadge.label)}</span>` : '',
   ].join('')
+
+  // "Dilansir dari …" — same toggle and rule as the canonical ArticleHeader.
+  const sourceUrl = /^https?:\/\//i.test(article.source_url || '') ? (article.source_url as string) : ''
+  const sourceName = article.source_name || ''
+  const attributionHtml =
+    ENABLE_SOURCE_ATTRIBUTION && (sourceUrl || sourceName)
+      ? `<p class="src">Dilansir dari ${
+          sourceUrl
+            ? `<a href="${escAttr(sourceUrl)}" target="_blank" rel="noopener noreferrer nofollow">${escHtml(sourceName || sourceUrl)}</a>`
+            : escHtml(sourceName)
+        }</p>`
+      : ''
+
+  const keyPointsHtml = keyPoints.length
+    ? `<aside class="kp article-key-points" aria-labelledby="ringkasnya-title"><h2 id="ringkasnya-title">Ringkasnya</h2><ul>${keyPoints
+        .map((p) => `<li>${escHtml(p)}</li>`)
+        .join('')}</ul></aside>`
+    : ''
 
   const tags = (article.tags || [])
     .filter((t) => t?.slug && t?.name)
@@ -257,11 +286,13 @@ ${
 <article>
 <h1>${escHtml(article.title)}</h1>
 <div class="by">${byline}</div>
+${attributionHtml}
 ${
   heroOk
     ? `<figure class="hero"><amp-img src="${escAttr(hero)}"${heroSrcset ? ` srcset="${escAttr(heroSrcset)}" sizes="(max-width: 760px) 100vw, 760px"` : ''} width="1200" height="675" layout="responsive" alt="${escAttr(article.thumbnail_alt || article.title)}"></amp-img>${credit ? `<figcaption>${escHtml(credit)}</figcaption>` : ''}</figure>`
     : ''
 }
+${keyPointsHtml}
 <div class="body">${content.html}</div>
 ${tags ? `<div class="tags">${tags}</div>` : ''}
 </article>

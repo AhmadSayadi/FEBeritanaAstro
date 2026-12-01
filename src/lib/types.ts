@@ -25,8 +25,10 @@ export interface Article {
   reading_time?: number
 
   // Content type & editorial flags
-  content_type?: 'berita' | 'analisis' | 'opini' | 'adaptasi' | 'advertorial' | 'kreatif'
-  source_name?: string        // nama sumber asli (wajib jika content_type = adaptasi)
+  content_type?: 'berita' | 'adaptasi' | 'penjelas' | 'analisis' | 'opini' | 'advertorial' | 'kreatif'
+  /** 2–4 summary bullets ("Ringkasnya"), each ≤150 chars. [] when empty. */
+  key_points?: string[] | null
+  source_name?: string | null // domain sumber (mis. "detik.com"), null jika tanpa sumber
   source_url?: string         // URL sumber asli (untuk isBasedOn + label atribusi)
   modified_at?: string        // waktu edit redaksi terakhir (ISO 8601); = published_at jika belum pernah diedit. Pakai ini, bukan updated_at.
   fact_checked_by?: { id: number; name: string; slug: string } | null
@@ -66,7 +68,9 @@ export interface Article {
   meta_description?: string   // override deskripsi meta (maks 160 char)
   og_image_path?: string      // custom OG image (jika berbeda dari thumbnail_url)
   noindex?: boolean           // true → kirim meta robots noindex
-  ai_assisted?: boolean       // tampilkan label "AI Assisted" di byline
+  // true = ditulis/di-rewrite AI Writer (dikirim BE). Sengaja BELUM ditampilkan:
+  // kotak disclosure di ArticleCore membaca `is_ai_assisted`, bukan field ini.
+  ai_assisted?: boolean
 }
 
 // ───────────────── Author ─────────────────
