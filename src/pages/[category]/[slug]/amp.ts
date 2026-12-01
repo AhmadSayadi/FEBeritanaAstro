@@ -3,7 +3,13 @@ import { fetchArticleFull } from '@/lib/data'
 import { sanitizeContent } from '@/lib/sanitize'
 import { toAmpContent, escHtml, escAttr } from '@/lib/amp'
 import { buildArticleSeo } from '@/lib/seo'
-import { buildNewsArticleSchema, buildBreadcrumbSchema } from '@/lib/schema'
+import {
+  buildNewsArticleSchema,
+  buildBreadcrumbSchema,
+  buildFaqSchema,
+  buildWebsiteSchema,
+  buildOrganizationSchema,
+} from '@/lib/schema'
 import { getSiteConfig } from '@/lib/site-config'
 import { getImageUrl, getImageSrcSet } from '@/lib/api'
 import { formatBylineDateTimeID } from '@/lib/date'
@@ -111,26 +117,41 @@ export const GET: APIRoute = async ({ params }) => {
   const articleUrl = `/${categorySlug}/${article.slug}`
 
   const content = toAmpContent(sanitizeContent(article.content))
+  // Exactly one <h1> per page (the headline): demote any <h1> in the body.
+  content.html = content.html.replace(/<(\/?)h1\b/gi, '<$1h2')
 
   const adsenseId = (config.adsense_id || ADSENSE_ID || '').trim()
   const gaId = (config.ga_id || GA_ID || '').trim()
   const withAds = /^ca-pub-\d+$/.test(adsenseId)
   const withGa = /^(G|UA)-[A-Z0-9-]+$/i.test(gaId)
 
-  // JSON-LD: same NewsArticle + breadcrumb as the canonical page.
+  // JSON-LD: the SAME set as the canonical page (Google requires structured
+  // data parity between AMP and canonical). WebSite + Organization are needed
+  // because NewsArticle references #website and #organization by @id.
   const schemas: object[] = []
-  try {
-    schemas.push(buildNewsArticleSchema(article))
-    schemas.push(
-      buildBreadcrumbSchema([
-        { name: 'Beranda', url: siteUrl },
-        { name: article.category?.name || 'Berita', url: `${siteUrl}/${categorySlug}` },
-        { name: article.title, url: canonicalHref },
-      ])
-    )
-  } catch (e) {
-    console.error('[amp] JSON-LD build failed:', e)
+  const addSchema = (label: string, build: () => object | null) => {
+    try {
+      const s = build()
+      if (s) schemas.push(s)
+    } catch (e) {
+      console.error(`[amp] JSON-LD ${label} failed:`, e)
+    }
   }
+  addSchema('website', () => buildWebsiteSchema())
+  addSchema('organization', () => buildOrganizationSchema())
+  addSchema('article', () => buildNewsArticleSchema(article))
+  addSchema('breadcrumb', () =>
+    buildBreadcrumbSchema([
+      { name: 'Beranda', url: siteUrl },
+      { name: article.category?.name || 'Berita', url: `${siteUrl}/${categorySlug}` },
+      { name: article.title, url: canonicalHref },
+    ])
+  )
+  addSchema('faq', () => (article.faqs && article.faqs.length > 0 ? buildFaqSchema(article.faqs) : null))
+
+  // Page-level SEO meta that the canonical page also emits.
+  const authorName = article.author?.name || ''
+  const keywords = seo.keywords || ''
 
   // Open Graph / Twitter card — the same values the canonical page emits, so a
   // shared /amp link (WhatsApp, Facebook, X, Telegram) shows title + image.
@@ -177,7 +198,7 @@ export const GET: APIRoute = async ({ params }) => {
 
   const byline = [
     article.author
-      ? `<a href="/profile/${escAttr(article.author.slug)}">${escHtml(article.author.name)}</a>`
+      ? `<a href="/profile/${escAttr(article.author.slug)}" rel="author">${escHtml(article.author.name)}</a>`
       : '',
     `<span><time datetime="${escAttr(article.published_at)}">Terbit ${escHtml(formatBylineDateTimeID(article.published_at))} WIB</time></span>`,
     updatedAt
@@ -207,6 +228,12 @@ ${extensions.map((e) => ext(e)).join('\n')}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${seo.description ? `<meta name="description" content="${escAttr(seo.description)}">` : ''}
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+${keywords ? `<meta name="keywords" content="${escAttr(keywords)}">` : ''}
+${authorName ? `<meta name="author" content="${escAttr(authorName)}">` : ''}
+<meta name="theme-color" content="#E53935">
+<link rel="icon" href="/images/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="96x96" href="/images/favicon-96x96.png">
+<link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
 ${ogTags}
 ${AMP_BOILERPLATE}
 <style amp-custom>${AMP_CSS}</style>
