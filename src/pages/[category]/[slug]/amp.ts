@@ -132,6 +132,37 @@ export const GET: APIRoute = async ({ params }) => {
     console.error('[amp] JSON-LD build failed:', e)
   }
 
+  // Open Graph / Twitter card — the same values the canonical page emits, so a
+  // shared /amp link (WhatsApp, Facebook, X, Telegram) shows title + image.
+  // og:url points at the canonical URL so share counts consolidate there.
+  const ogImage = seo.image?.url ? new URL(seo.image.url, siteUrl).href : ''
+  const ogTitle = seo.title || article.title
+  const ogTags = [
+    ['property', 'og:type', 'article'],
+    ['property', 'og:url', canonicalHref],
+    ['property', 'og:site_name', siteName],
+    ['property', 'og:locale', 'id_ID'],
+    ['property', 'og:title', ogTitle],
+    ['property', 'og:description', seo.description || ''],
+    ['property', 'og:image', ogImage],
+    ['property', 'og:image:width', ogImage && seo.image?.width ? String(seo.image.width) : ''],
+    ['property', 'og:image:height', ogImage && seo.image?.height ? String(seo.image.height) : ''],
+    ['property', 'og:image:alt', ogImage ? seo.image?.alt || '' : ''],
+    ['property', 'article:published_time', seo.article?.publishedTime || ''],
+    ['property', 'article:modified_time', seo.article?.modifiedTime || ''],
+    ['property', 'article:section', seo.article?.section || ''],
+    ['name', 'twitter:card', 'summary_large_image'],
+    ['name', 'twitter:site', '@beritanacom'],
+    ['name', 'twitter:title', ogTitle],
+    ['name', 'twitter:description', seo.description || ''],
+    ['name', 'twitter:image', ogImage],
+    ['name', 'twitter:image:alt', ogImage ? seo.image?.alt || '' : ''],
+  ]
+    .filter(([, , v]) => v)
+    .map(([k, n, v]) => `<meta ${k}="${n}" content="${escAttr(v)}">`)
+    .concat((seo.article?.tags || []).map((t) => `<meta property="article:tag" content="${escAttr(t)}">`))
+    .join('\n')
+
   const hero = getImageUrl(article.thumbnail_url, { width: 1200 })
   const heroSrcset = getImageSrcSet(article.thumbnail_url)
   const heroOk = /^https?:\/\//i.test(hero)
@@ -176,6 +207,7 @@ ${extensions.map((e) => ext(e)).join('\n')}
 <meta name="viewport" content="width=device-width,initial-scale=1">
 ${seo.description ? `<meta name="description" content="${escAttr(seo.description)}">` : ''}
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+${ogTags}
 ${AMP_BOILERPLATE}
 <style amp-custom>${AMP_CSS}</style>
 ${schemas.map((s) => `<script type="application/ld+json">${jsonForHtml(s)}</script>`).join('\n')}
