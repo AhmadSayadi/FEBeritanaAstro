@@ -10,7 +10,7 @@
 #   2. npm ci (if needed)  — reinstall deps only when package-lock changed
 #   3. build (node target) — astro build -> dist/server/entry.mjs
 #   4. upload assets       — /_astro/* to R2 (assets.beritana.com) if ASSETS_PREFIX is set
-#   5. pm2 restart         — reload the running app with the new build
+#   5. pm2 reload          — restart from ecosystem.config.cjs with the new build
 #   6. health check        — confirm the local server answers 200
 #
 # Safe to re-run. Exits on the first error so a failed build never restarts
@@ -46,8 +46,10 @@ echo "==> [4/6] upload assets to CDN"
 bash scripts/upload-assets.sh
 
 echo "==> [5/6] pm2 restart $APP_NAME"
-# --update-env picks up any changed .env/env values on restart.
-pm2 restart "$APP_NAME" --update-env
+# Restart FROM ecosystem.config.cjs so changes there (env block, node_args)
+# actually apply. `pm2 restart <name> --update-env` would only re-read the
+# current shell's env and silently keep the old config.
+pm2 startOrReload ecosystem.config.cjs --update-env
 
 echo "==> [6/6] health check $HEALTH_URL"
 # Give the app a moment to come back up, then check it answers 200.

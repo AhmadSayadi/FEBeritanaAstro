@@ -32,7 +32,9 @@ module.exports = {
       max_memory_restart: '600M',
       env: {
         NODE_ENV: 'production',
-        HOST: '0.0.0.0',
+        // Loopback only: Cloudflare reaches the app through Nginx on :443,
+        // which proxies to 127.0.0.1:20166. Not reachable from the internet.
+        HOST: '127.0.0.1',
         PORT: '20166',
       },
       // Restart policy
