@@ -29,6 +29,16 @@ if (!data?.article) {
 }
 
 const { article } = data
+
+// One URL per article: the lookup is by slug only, so /any-word/{slug} would
+// otherwise render the same article (duplicate content). 301 to the article's
+// current category. This is also what keeps old URLs working after the
+// backend moves an article to another (merged) category.
+const currentCategory = article.category?.slug
+if (currentCategory && Astro.params.category !== currentCategory) {
+  return Astro.redirect(`/${currentCategory}/${article.slug}${Astro.url.search}`, 301)
+}
+
 const siteUrl = (SITE_URL_RAW || 'https://beritana.com').replace(/\/$/, '')
 
 // Sanitize author-authored HTML on the server before it reaches the client

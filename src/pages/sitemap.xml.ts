@@ -7,6 +7,7 @@ import { apiFetchCached, getImageUrl } from '@/lib/api'
 import type { Category, SitemapArticle } from '@/lib/types'
 import { SITE_URL_RAW } from '@/lib/env'
 import { articleModifiedIso } from '@/lib/articleDates'
+import { categoryRedirectPath } from '@/lib/categoryRedirects'
 
 export const prerender = false
 
@@ -49,7 +50,10 @@ export const GET: APIRoute = async () => {
     .map((e) => `  <url>\n    <loc>${escapeXml(e.loc)}</loc>\n    <lastmod>${e.lastmod}</lastmod>\n    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`)
     .join('\n')
 
+  // Only list live, non-empty categories: an empty category page is thin
+  // content, and a merged one is a redirect (sitemaps must list final URLs).
   const categoryXml = categories
+    .filter((c) => c?.slug && !categoryRedirectPath(c.slug) && (c.article_count === undefined || c.article_count > 0))
     .map((c) => {
       const lastmod = c.updated_at ? new Date(c.updated_at).toISOString() : now
       return `  <url>\n    <loc>${escapeXml(`${siteUrl}/${c.slug}`)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>`

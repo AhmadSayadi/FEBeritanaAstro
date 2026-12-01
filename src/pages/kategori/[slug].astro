@@ -5,6 +5,9 @@
  * The canonical public URL is /{slug}. This path 301-redirects there to
  * consolidate SEO signals and avoid duplicate content.
  */
+import { categoryRedirectPath } from '@/lib/categoryRedirects'
+
 const { slug } = Astro.params
-return Astro.redirect(`/${slug}`, 301)
+// Go straight to the final URL (one hop) when the category was merged.
+return Astro.redirect(`${categoryRedirectPath(slug) || `/${slug}`}${Astro.url.search}`, 301)
 ---

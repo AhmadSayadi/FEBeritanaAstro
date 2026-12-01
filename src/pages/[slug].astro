@@ -15,8 +15,17 @@ import { buildBreadcrumbSchema, buildCollectionPageSchema } from '@/lib/schema'
 import { SITE_URL_RAW, SITE_NAME } from '@/lib/env'
 import { buildCategorySeo } from '@/lib/seo'
 import { CategoryPageView } from '@/components/category/CategoryPageView'
+import { categoryRedirectPath } from '@/lib/categoryRedirects'
 
 const { slug } = Astro.params
+
+// Merged/retired category -> 301 to its replacement (query string kept, so
+// paginated URLs like ?page=2 land on the same page of the new category).
+const movedTo = categoryRedirectPath(slug)
+if (movedTo) {
+  return Astro.redirect(`${movedTo}${Astro.url.search}`, 301)
+}
+
 const siteUrl = (SITE_URL_RAW || 'https://beritana.com').replace(/\/$/, '')
 const data = await fetchCategoryArticles(slug!, 1, 12)
 
