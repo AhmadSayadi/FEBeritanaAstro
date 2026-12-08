@@ -115,7 +115,7 @@ const defaultConfig: SiteConfig = {
   site_description: 'Berita terbaru untuk anak muda seputar teknologi, politik, dan infografis menarik yang disajikan secara asik dan informatif. Tetap update dengan tren terkini dan informasi penting yang relevan bagi generasi muda.',
   site_keywords: 'berita anak muda, berita terkini, berita viral, informasi terbaru, gaya hidup',
   site_url: process.env.PUBLIC_SITE_URL || 'https://beritana.com',
-  site_email: 'beritananews@gmail.com',
+  site_email: 'redaksi@beritana.com',
   site_language: 'id_ID',
 
   site_logo: 'https://cdn.beritana.com/logo/logo.webp',
@@ -132,17 +132,17 @@ const defaultConfig: SiteConfig = {
   ga_id: '',
   adsense_id: process.env.PUBLIC_ADSENSE_ID || '',
 
-  facebook_url: 'https://facebook.com/beritana',
-  twitter_url: 'https://twitter.com/beritana',
+  facebook_url: 'https://facebook.com/beritanacom',
+  twitter_url: 'https://twitter.com/beritanacom',
   youtube_url: 'https://youtube.com/beritana',
-  instagram_url: '',
+  instagram_url: 'https://instagram.com/beritanacom',
   linkedin_url: 'https://linkedin.com/company/beritana',
   tiktok_url: '',
 
   footer_description: 'Portal berita Indonesia terpercaya yang menyajikan informasi akurat dan berimbang.',
   footer_copyright: `© ${new Date().getFullYear()} beritana. All rights reserved.`,
 
-  contact_email: 'beritananews@gmail.com',
+  contact_email: 'redaksi@beritana.com',
   contact_phone: '',
   contact_address: 'Jl. Pesona Alam, Gunung Anyar, Surabaya, Jawa Timur, Indonesia',
 

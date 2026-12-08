@@ -12,6 +12,20 @@ const SITE_NAME = process.env.PUBLIC_SITE_NAME || 'Beritana'
 // tapi dibatasi agar ukuran HTML tidak membengkak & mengganggu LCP.
 const MAX_ARTICLE_BODY_CHARS = 5000
 
+// Person reference with E-E-A-T signals (jobTitle, bio, avatar) when the backend sends them.
+function buildPersonRef(person: Article['author'] | undefined) {
+  if (!person) return undefined
+  return {
+    '@type': 'Person',
+    name: person.name,
+    url: `${SITE_URL}/profile/${person.slug}`,
+    ...(person.role ? { jobTitle: person.role } : {}),
+    ...(person.bio ? { description: person.bio } : {}),
+    ...(person.avatar_url ? { image: getImageUrl(person.avatar_url, { width: 400 }) } : {}),
+    worksFor: { '@id': `${SITE_URL}/#organization` },
+  }
+}
+
 export function buildNewsArticleSchema(article: Article) {
   // PENTING (SEO): category bisa null (kategori dihapus / BE tak mengirim).
   // Akses langsung article.category.slug dulu melempar TypeError saat SSR →
@@ -56,11 +70,8 @@ export function buildNewsArticleSchema(article: Article) {
     isPartOf: {
       '@id': `${SITE_URL}/#website`,
     },
-    author: article.author ? {
-      '@type': 'Person',
-      name: article.author.name,
-      url: `${SITE_URL}/profile/${article.author.slug}`,
-    } : undefined,
+    author: buildPersonRef(article.author),
+    editor: buildPersonRef(article.editor),
     publisher: {
       '@id': `${SITE_URL}/#organization`,
     },
@@ -211,7 +222,7 @@ export function buildOrganizationSchema() {
     contactPoint: {
       '@type': 'ContactPoint',
       contactType: 'Redaksi',
-      email: config.contact_email || 'beritananews@gmail.com',
+      email: config.contact_email || 'redaksi@beritana.com',
       url: `${SITE_URL}/pages/contact`,
     },
     // Alamat fisik — sinyal Trust (E-E-A-T) untuk Google News
